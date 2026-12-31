@@ -47,6 +47,7 @@ stdenv.mkDerivation {
 
   doCheck = true;
   checkTarget = "speechd-test";
+  RELOQ_SLOWEST = "5";                   # speed is measured apart, not while a computer builds
 
   installPhase = ''
     runHook preInstall
