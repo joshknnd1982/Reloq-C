@@ -67,7 +67,7 @@ does not run commands, speak aliases, follow links or load external data.
 - On Android, open Voice settings.
 - In the SAPI5 voice settings, use the checkbox after Process ECI tags.
 - On iOS and macOS, use Output and reading, then Reading.
-- In Speech Dispatcher, set `IgnoreSSML 1` in the active `reloq.conf` and restart the service.
+- In Speech Dispatcher, set `IgnoreSSML 1` in the active `reloq.conf`.
 
 The filter looks for complete, recognized tags in one text segment before
 pronunciation lookup. It keeps comparisons like `a < b`, unknown tags,
@@ -132,3 +132,36 @@ Developer information:
 The original ReLoq C code is licensed under [GPL version 3 or any later version](LICENSE). See [NOTICE](NOTICE) for its scope and the redistribution terms for `eci.dll`. Matching source and build scripts are available in this repository. Third-party components and data retain their own licenses.
 
 The NVDA adapter is written in Python. Component and data notices are retained with their sources, including the [OpenEVV license](vendor/openevv61/LICENSE), [OpenEVV notices](vendor/openevv61/NOTICE) and [dictionary license](data/community/LICENSE.md).
+
+## Sona Linux and NixOS
+
+ReLoq C speaks on [Sona Linux](https://www.sonalinux.com) and NixOS (64-bit PCs) through Speech Dispatcher, so Linda, Orca and Fenrir can use it.
+
+1. From the release named "Sona Linux and NixOS" on the [releases page](https://github.com/joshknnd1982/Reloq-C/releases), download `reloq-c-2.6.1-x86_64-linux.nix-closure.xz` and `reloq-c-2.6.1-x86_64-linux.store-path.txt`.
+2. In a terminal, in the folder with both files:
+
+   ```sh
+   xz -dc reloq-c-2.6.1-x86_64-linux.nix-closure.xz | sudo nix-store --import
+   nix profile add $(cat reloq-c-2.6.1-x86_64-linux.store-path.txt)
+   reloq-voice-setup
+   ```
+
+   Instead of the last command you can use the new menu entry, "Set up the ReLoq C voice".
+
+3. Choose the voice in Sona Manager, Speech, or try it: `spd-say -o reloq hello`
+
+`reloq-voice-setup --remove` takes the voice out again.
+
+Fenrir, the screen reader of the text consoles, runs as root and has a Speech Dispatcher of its own. `reloq-voice-setup --console` adds the voice there too; it asks for your password. On NixOS, [nixos-module.nix](nixos-module.nix) adds the voice for everybody on the computer.
+
+Rate, pitch, volume, voice and language are set in the screen reader. The engine's own settings have a command, and a change is heard in the next words spoken:
+
+```sh
+reloq-settings                 # lists them, and what they are now
+reloq-settings HeadSize 60   # changes one
+reloq-settings --help          # says the rest
+```
+
+For Linda there is also the synthesizer add-on, which needs no Speech Dispatcher: `reloq-linda-setup` adds it, and `reloq-linda-setup --remove` takes it out.
+
+To build it yourself instead, in this folder: `nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'`

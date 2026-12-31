@@ -305,20 +305,31 @@ SPEECHD_CONFDIR ?= /etc/speech-dispatcher/modules
 USER_MODULEDIR ?= $(HOME)/.local/libexec/speech-dispatcher-modules
 USER_CONFDIR ?= $(or $(XDG_CONFIG_HOME),$(HOME)/.config)/speech-dispatcher/modules
 USER_BINDIR ?= $(HOME)/.local/bin
+USER_DATADIR ?= $(or $(XDG_DATA_HOME),$(HOME)/.local/share)
+# The dictionaries that the setting CommunityDictionaries uses, below the
+# prefix of the module. The marker says that they are the community's, as the
+# NVDA add-on does. An edited dictionary is never replaced.
+define install_dictionaries
+	install -d $(1)
+	for file in ../data/community/*.dic; do test -e $(1)/$$(basename $$file) || install -m 644 $$file $(1)/ || exit 1; done
+	printf 'RELOQ-CONTEXT-1\nC=1\n' > $(1)/.reloq-context-origin
+endef
 
-build/posix/speechd_reloq.o: ../speechd/reloq.c ../speechd/spd_audio.h ../include/reloq_ssml.h ../vendor/speechd-module/spd_module_main.h ../include/reloq_eci.h
+build/posix/speechd_reloq.o: ../speechd/reloq.c ../speechd/spd_audio.h ../include/reloq_ssml.h ../include/reloq_inline_tags.h ../include/reloq_voice_controls.h ../vendor/speechd-module/spd_module_main.h ../include/reloq_eci.h
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -I../include -I../speechd -I../vendor/speechd-module $(SPEECHD_CFLAGS) -c $< -o $@
+# reloq.c has the main function: it answers --settings and --options itself.
+build/posix/speechd_module_main.o: SPEECHD_DEFINES := -Dmain=speechd_module_main
 build/posix/speechd_module_%.o: ../vendor/speechd-module/module_%.c ../vendor/speechd-module/spd_module_main.h ../speechd/spd_audio.h
 	@mkdir -p $(dir $@)
-	$(CC) $(CPPFLAGS) $(filter-out -std=c11 -Werror -pedantic,$(CFLAGS)) -std=gnu11 -I../speechd -I../vendor/speechd-module $(SPEECHD_CFLAGS) -c $< -o $@
+	$(CC) $(CPPFLAGS) $(filter-out -std=c11 -Werror -pedantic,$(CFLAGS)) -std=gnu11 $(SPEECHD_DEFINES) -I../speechd -I../vendor/speechd-module $(SPEECHD_CFLAGS) -c $< -o $@
 sd_reloq: build/posix/speechd_reloq.o $(SPEECHD_HELPERS) $(OBJECTS) $(RULES61) Makefile
 	$(CC) $(filter-out -Werror,$(CFLAGS)) $(PROVIDER_LINK) build/posix/speechd_reloq.o $(SPEECHD_HELPERS) $(OBJECTS) $(RULES61) -pthread -Wl,--gc-sections,--as-needed -lm -o $@
 
 .PHONY: speechd speechd-test speechd-install speechd-install-user install-lib
 speechd: sd_reloq
 speechd-test: sd_reloq libreloq_eci.so
-	python3 -B ../speechd/test_speechd.py ./sd_reloq ../speechd/reloq.conf --library ./libreloq_eci.so
+	python3 -B ../speechd/test_speechd.py ./sd_reloq ../speechd/reloq.conf --library ./libreloq_eci.so --dictionaries ../data/community
 
 # Writes into Speech Dispatcher's own directories, where the server finds the
 # module by itself. An edited reloq.conf is never replaced.
@@ -330,6 +341,7 @@ speechd-install: sd_reloq
 	install -D -m 644 ../nvda/_reloq_dictionaries.py $(DESTDIR)$(PREFIX)/bin/_reloq_dictionaries.py
 	install -D -m 644 ../data/community/manifest.json $(DESTDIR)$(PREFIX)/bin/reloq-dictionaries-bundled.json
 	install -D -m 644 ../linux/community-2.3.0.json $(DESTDIR)$(PREFIX)/bin/reloq-dictionaries-2.3.0.json
+	$(call install_dictionaries,$(DESTDIR)$(DATADIR)/reloq-c/dictionaries)
 
 # Without root. Speech Dispatcher only discovers modules in its system
 # directory, so reloq-speechd-enable registers this one in the user's
@@ -341,6 +353,7 @@ speechd-install-user: sd_reloq
 	install -D -m 644 ../nvda/_reloq_dictionaries.py $(USER_BINDIR)/_reloq_dictionaries.py
 	install -D -m 644 ../data/community/manifest.json $(USER_BINDIR)/reloq-dictionaries-bundled.json
 	install -D -m 644 ../linux/community-2.3.0.json $(USER_BINDIR)/reloq-dictionaries-2.3.0.json
+	$(call install_dictionaries,$(USER_DATADIR)/reloq-c/dictionaries)
 	../speechd/reloq-speechd-enable --module $(USER_MODULEDIR)/sd_reloq --module-config $(USER_CONFDIR)/reloq.conf
 
 # The ECI library and its header for other Linux programs.

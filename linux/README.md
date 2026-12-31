@@ -37,13 +37,25 @@ spd-say -o reloq -l de -y "Shelly (German)" "Guten Tag"
 
 Each language offers the eight presets, named `<Preset> (<Language>)`, for example `Reed (American English)` or `Grandma (Greek)`. `spd-say -o reloq -L` lists them. A screen reader that selects a voice type rather than a name gets Reed for male 1, Rocko for male 2, Glen for male 3, Shelly for female 1, Sandy for female 2, Grandma for female 3 and Bobby for a child voice.
 
-Speech Dispatcher's rate, pitch, pitch range and volume work relative to the preset. Rate 0 is the engine's normal speed; the top of the range reaches the NVDA add-on's rate boost.
+Speech Dispatcher's rate, pitch, pitch range and volume work relative to the preset. Rate 0 is the engine's normal speed; the top of the range is the NVDA add-on's, or its rate boost with the setting `RateBoost yes`.
 
 ### Settings
 
-Settings that Speech Dispatcher does not send, such as the sample rate, pause shortening, mellow mode, question intonation and pronunciation dictionaries, are in `reloq.conf`: `/etc/speech-dispatcher/modules/reloq.conf` for a system installation or `~/.config/speech-dispatcher/modules/reloq.conf` for a user installation. Each setting is explained there. An update keeps your edited file.
+The settings that Speech Dispatcher does not send are the ones of the NVDA add-on: sample rate, head size, roughness, breathiness, inflection, a rate in words per minute, a pitch in hertz, pause shortening, question intonation, mellow mode, equalizer, acoustic timing for each language, pronunciation dictionaries, camel case, ECI tags and more. The module lists them, tells about one, or changes one, in plain sentences:
 
-The community pronunciation dictionaries for German and American English are installed with the module. To use them, remove the `#` before the `DictionaryDirectory` line in `reloq.conf` and restart Speech Dispatcher.
+```sh
+sd_reloq --settings                      # all of them, and what they are now
+sd_reloq --settings Breathiness          # one
+sd_reloq --settings Breathiness 40       # change it
+sd_reloq --settings Breathiness default  # put it back
+sd_reloq --settings --reset              # put all of them back
+```
+
+`sd_reloq` is in the directories named below; the Nix package has the command `reloq-settings` for `sd_reloq --settings`. A change is heard from the next message on, without restarting anything. It is written to `~/.config/speech-voices/reloq.conf`, or with `--system` as the first word to `/etc/speech-voices/reloq.conf` for everybody. A line in your own file comes before one in the system's file, and both come before the module's configuration `reloq.conf`: `/etc/speech-dispatcher/modules/reloq.conf` for a system installation or `~/.config/speech-dispatcher/modules/reloq.conf` for a user installation. Each setting is explained there. An update keeps your edited file.
+
+The community pronunciation dictionaries for German and American English are installed with the module. `CommunityDictionaries yes` uses them. `DictionaryDirectory` names a folder with your own dictionaries, which are then used instead.
+
+`VoiceTags yes` obeys ECI tags such as `` `vb80 ``. Speech Dispatcher takes the `` ` `` sign out of texts before a module gets them, unless its own `speechd.conf` has the line `SymbolsPreproc "none"`.
 
 To update these dictionaries from the current community `master` branch, run:
 
@@ -99,6 +111,6 @@ A library built on a recent distribution needs that distribution's C library. Re
 
 In the Speech Dispatcher module configuration (reloq.conf), set
 `SmartSymbols 1` or `SmartEmoji 1` to count repeated symbols or emoji.
-Both default to 0. Reload the module after changing the file. The client
+Both default to 0. A change is heard from the next message on. The client
 can filter punctuation before it reaches ReLoq. In Linda use the two
 checkboxes in the synthesizer settings.
