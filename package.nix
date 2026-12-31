@@ -11,7 +11,7 @@
 # The dictionaries are the ones in this repository: nothing is downloaded.
 # A NixOS module can use passthru.speechdModules and the files under libexec
 # and etc instead.
-{ lib, stdenv, pkg-config, python3, unzip, coreutils, speechd, glib }:
+{ lib, stdenv, pkg-config, python3, coreutils, speechd, glib }:
 
 stdenv.mkDerivation {
   pname = "reloq-c";
@@ -19,7 +19,7 @@ stdenv.mkDerivation {
     (builtins.readFile ./addon/synth/manifest.ini));
   src = lib.cleanSource ./.;
 
-  nativeBuildInputs = [ pkg-config python3 unzip ];
+  nativeBuildInputs = [ pkg-config python3 ];
   buildInputs = [ speechd glib ];
   enableParallelBuilding = true;
   makeFlags = [ "-C" "eci" ];
@@ -39,6 +39,8 @@ stdenv.mkDerivation {
     import build_synth
     build_synth.build(Path("linda.zip").resolve(), Path("eci/libreloq_eci.so").resolve(),
                       refresh_dictionaries=False, platform="linux")
+    import zipfile                      # unzip cannot read its LZMA parts
+    zipfile.ZipFile("linda.zip").extractall("linda-addon")
     END
   '';
 
@@ -52,7 +54,8 @@ stdenv.mkDerivation {
       SPEECHD_CONFDIR=$out/etc/speech-dispatcher/modules
     ln -s $out/libexec/speech-dispatcher-modules/sd_reloq $out/bin/sd_reloq
     mkdir -p $out/share/linda/addons/reloqC
-    unzip -q linda.zip -d $out/share/linda/addons/reloqC
+    cp -r linda-addon/. $out/share/linda/addons/reloqC/
+    test -s $out/share/linda/addons/reloqC/synthDrivers/reloqC/libreloq_eci.so
     install -Dm644 LICENSE NOTICE -t $out/share/doc/reloq-c
     install -Dm644 vendor/openevv61/LICENSE $out/share/doc/reloq-c/OpenEVV-LICENSE
     install -Dm644 vendor/openevv61/NOTICE $out/share/doc/reloq-c/OpenEVV-NOTICE
@@ -64,6 +67,9 @@ stdenv.mkDerivation {
         --subst-var-by addon reloqC
       chmod 755 $out/bin/reloq-$f
     done
+    mkdir -p $out/share/applications
+    substitute nix/voice-setup.desktop $out/share/applications/reloq-voice-setup.desktop \
+      --subst-var-by command reloq --subst-var-by title "ReLoq C"
     runHook postInstall
   '';
 
