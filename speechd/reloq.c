@@ -1875,6 +1875,13 @@ static void free_settings(ModuleSettings *old)
     old->synthesisVoice = NULL;
 }
 
+static void check_community_dictionaries(void)
+{
+    if (options[OPTION_COMMUNITY].value && !dictionary_folder())
+        warn("%s", "the community dictionaries are not installed; "
+             "speaking without them");
+}
+
 /* Speak one message, from its BEGIN to its END, STOP or PAUSE. */
 static void speak(const Message *message)
 {
@@ -1893,9 +1900,7 @@ static void speak(const Message *message)
     pendingIcon = NULL;
     if (read_settings()) {
         debug_log("read the settings%s", "");
-        if (options[OPTION_COMMUNITY].value && !dictionary_folder())
-            warn("%s", "the community dictionaries are not installed; "
-                 "speaking without them");
+        check_community_dictionaries();
         for (language = 0; language < LANGUAGE_COUNT; language++)
             engines[language].warm = 0;
     }
@@ -1942,6 +1947,7 @@ static void *speaker_main(void *unused)
     int ready = prepare_engine(currentLanguage) != NULL;
 
     (void)unused;
+    check_community_dictionaries();
     if (ready)
         warm_engine(currentLanguage);
     pthread_mutex_lock(&stateMutex);

@@ -532,6 +532,12 @@ def check_settings(binary, config, direct, dictionaries):
             assert "ENUmain.dic" in settings.refuse("DictionaryDirectory", str(home))
             if not Path("/usr/local/share/reloq-c/dictionaries").exists():
                 assert "not installed" in settings.refuse("CommunityDictionaries", "yes")
+                # In a file it is reported, and the voice goes on without them.
+                own_config.write_text("CommunityDictionaries 1\n")
+                second = start(binary, str(own_config), settings.environment)
+                assert second.speak(TEXT)[0] == plain and second.close() == 0
+                errors = second.process.stderr.read().decode("utf-8", "replace")
+                assert "community dictionaries are not installed" in errors, errors
             helped = settings.run("--help")
             assert helped.returncode == 0 and "reloq-settings SETTING VALUE" in helped.stdout
             assert module.speak(TEXT)[0] == plain
