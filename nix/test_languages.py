@@ -9,8 +9,8 @@ import numpy as np
 from faster_whisper import WhisperModel
 from test_module import SENTENCES, Module
 
-NAMES = {"nb": "no", "an": "es"}         # the recogniser's own names, or the nearest language it has
-ESPEAK = {"zh": "cmn", "en-GB": "en-gb", "en-US": "en-us", "es-MX": "es-419", "pt-BR": "pt-br", "fr-FR": "fr-fr"}
+NAMES = {"nb": "no", "an": "es", "zh-HK": "yue"}         # the recogniser's own names, or the nearest language it has
+ESPEAK = {"zh": "cmn", "zh-HK": "yue", "en-GB": "en-gb", "en-US": "en-us", "es-MX": "es-419", "pt-BR": "pt-br", "fr-FR": "fr-fr"}
 # One sentence can go wrong in the recogniser itself: it then writes a caption it knows from films. So where the
 # first is not understood, these decide.
 MORE = {
@@ -72,7 +72,7 @@ def worse(own, other):
 poor = []
 espeak = shutil.which("espeak-ng")
 for tag in dict.fromkeys(v[1] for v in voices):
-    code = tag.split("-")[0].lower()
+    code = tag if tag in SENTENCES else tag.split("-")[0].lower()
     print(tag, flush=True)
     own = ours(tag, code, SENTENCES[code])
     other = theirs(tag, code, SENTENCES[code]) if espeak else None

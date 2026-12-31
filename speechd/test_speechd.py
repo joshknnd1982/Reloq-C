@@ -25,6 +25,11 @@ import subprocess
 import tempfile
 import time
 
+# The longest usual wait for a first sound or for silence, in seconds. A package
+# that is built on a busy computer allows more: how fast the computer happens to
+# be must not decide whether it can be installed.
+SLOWEST = float(os.environ.get("RELOQ_SLOWEST", "0.05"))
+
 
 class ModuleProcess:
     def __init__(self, binary, config, environment=None):
@@ -619,7 +624,7 @@ def check_speed(binary, config, direct):
                 limit = max(times)
             finally:
                 assert module.close() == 0
-        assert limit < 0.1, limit
+        assert limit < 2 * SLOWEST, limit
 
         module = start(binary, config, environment)
         try:
@@ -631,7 +636,7 @@ def check_speed(binary, config, direct):
                     module.speak(text, command, interrupt="STOP" if len(text) > 1000 else None)
                     times.append(module.first_sound)
                 print(f"speechd: first sound of {title}: {milliseconds(times)}", flush=True)
-                assert statistics.median(times) < 0.05, times
+                assert statistics.median(times) < SLOWEST, times
             times = []
             for number in range(20):
                 name = ("Reed", "Shelly", "Bobby", "Grandpa")[number % 4]
@@ -640,7 +645,7 @@ def check_speed(binary, config, direct):
                 module.speak(TEXT)
                 times.append(module.first_sound)
             print(f"speechd: first sound after changing voice and language: {milliseconds(times)}", flush=True)
-            assert statistics.median(times) < 0.05, times
+            assert statistics.median(times) < SLOWEST, times
             module.set(synthesis_voice="NULL")
             for title, at_once in (("while speaking", False), ("before the first sound", True)):
                 times = []
@@ -649,7 +654,7 @@ def check_speed(binary, config, direct):
                     assert event == "703 STOP"
                     times.append(module.stop_time)
                 print(f"speechd: from STOP to silence {title}: {milliseconds(times)}", flush=True)
-                assert statistics.median(times) < 0.05, times
+                assert statistics.median(times) < SLOWEST, times
             again = module.speak(TEXT)[0]
             if direct:
                 assert again == direct.speak(0x10000, TEXT), "speech after stops must be unaffected"

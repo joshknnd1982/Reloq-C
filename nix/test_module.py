@@ -118,6 +118,7 @@ SENTENCES = {
     "cy": "Bore da. Heddiw mae'r tywydd yn braf iawn ac rydym yn cerdded i'r farchnad.",
     "hi": "नमस्ते। आज मौसम बहुत अच्छा है और हम बाज़ार जा रहे हैं।",
     "zh": "早上好。今天天气很好，我们走路去市场。",
+    "zh-HK": "早晨。今日天氣好好，我哋行路去街市。",
     "ja": "おはようございます。今日は天気がとても良いので、市場まで歩きます。",
     "ko": "안녕하세요. 오늘은 날씨가 아주 좋아서 시장에 걸어갑니다.",
 }
@@ -275,7 +276,7 @@ def language_tests(m, voices):
     """Only the language is asked for, as a screen reader does when a text changes language."""
     tags = list(dict.fromkeys(v[1] for v in voices))
     for tag in tags:
-        text = SENTENCES[tag.split("-")[0].lower()]
+        text = SENTENCES.get(tag) or SENTENCES[tag.split("-")[0].lower()]
         m.set(synthesis_voice="NULL", voice="male1", language=tag)
         x = m.speak(f"<speak>{text}</speak>")
         secs = len(x["pcm"]) / max(x["rate"], 1)
