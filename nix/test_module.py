@@ -204,8 +204,8 @@ def settings_tests(m, module):
     check("names its settings", len(options) > 1, ", ".join(o[0] for o in options))
     write("")
     fresh = False
-    fresh = say(RICH) != say(RICH)
-    check("the same sound twice", say(RICH) == say(RICH), "from a new start" if fresh else "in a row")
+    fresh = not same_sound(say(RICH), say(RICH))
+    check("the same sound twice", same_sound(say(RICH), say(RICH)), "from a new start" if fresh else "in a row")
     files(name)
     same = {}
     if name == "infovox230":             # its setting Dictionaries is about files beside the settings
@@ -222,7 +222,7 @@ def settings_tests(m, module):
                     f.write(good)
                 write(f"{also}\n{option} {path}")
                 got = say(RICH)
-                check(f"setting {option}", got != base and len(got) > 2000, "a small file of the right kind is heard")
+                check(f"setting {option}", not same_sound(got, base) and len(got) > 2000, "a small file of the right kind is heard")
             with open(path, "w") as f:
                 f.write("This is a letter, and no such file at all.\n" * 9)
             write(f"{also}\n{option} {path}")
@@ -244,14 +244,14 @@ def settings_tests(m, module):
         for v in values:
             write(f"{also}\n{option} {v}")
             got.append(say(*how))
-        changed = [v for v, g in zip(values, got) if g != base]
+        changed = [v for v, g in zip(values, got) if not same_sound(g, base)]
         alive = all(len(g) > 2000 for g in got)
         check(f"setting {option}", alive and (len(changed) == len(values) or (first == "own" and changed)),
               f"heard at {', '.join(changed) or 'none'} of {', '.join(values)}" + ("" if alive and changed else
               f"; {len(base) // 2} samples before, then {[len(g) // 2 for g in got]}"))
     usual = ((RICH, False, 0), "")
     write("")
-    check("settings put back", say(RICH) == same[usual])
+    check("settings put back", same_sound(say(RICH), same[usual]))
     write("EndPause 1000")
     long = len(m.speak(HELLO)["pcm"])
     write("")
@@ -263,10 +263,10 @@ def settings_tests(m, module):
     r = subprocess.run([module, "--settings", o[0], value], capture_output=True, text=True)
     check("the settings command changes one", r.returncode == 0 and r.stdout.startswith(f"{o[0]} is {value}."), r.stdout.strip())
     r = subprocess.run([module, "--settings", "--reset"], capture_output=True, text=True)
-    check("and puts all back", r.returncode == 0 and say(RICH) == same[usual])
+    check("and puts all back", r.returncode == 0 and same_sound(say(RICH), same[usual]))
     if name == "infovox230":
         os.remove(os.path.dirname(conf) + "/infovox230-dictionary.txt")
-        check("a word of the person's own dictionary", say(RICH) != same[usual])
+        check("a word of the person's own dictionary", not same_sound(say(RICH), same[usual]))
 
 
 def language_tests(m, voices):
@@ -283,6 +283,54 @@ def language_tests(m, voices):
             check(f"language {tag}, its own letters", *(lambda a, b: (a != b, ""))(
                 *(m.speak(f"<speak>{w}</speak>")["pcm"].tobytes() for w in pair)))
     m.set(language="en-US")
+
+
+def same_sound(a, b):
+    """Whether two sounds are the same to a listener. CyberTalk's never are quite: a few samples of one are off by up to 8 of 32768."""
+    if a == b or len(a) != len(b):
+        return a == b
+    return max(abs(x - y) for x, y in zip(array.array("h", a), array.array("h", b))) <= 16
+
+
+def edge_tests(module):
+    """Only silence is cut from a message, and no soft f, h or t at its start or end.
+    With SDM_WHOLE the module sends all that the engine makes, to compare with."""
+    def sound(word, whole):
+        os.environ.update({"SDM_WHOLE": "1"} if whole else {})
+        m = Module(module)
+        os.environ.pop("SDM_WHOLE", None)
+        m.ask("INIT"); m.send("AUDIO"); m.reply(); m.send("audio_output_method=server", "."); m.reply()
+        m.set(rate=0, pitch=0, volume=100, voice="male1", language="en-US", synthesis_voice="NULL")
+        r = m.speak(f"<speak>{word}</speak>")
+        m.ask("QUIT")
+        return r["pcm"], r["rate"]
+    def moves(x, w):                     # how far it moves in each 5 ms; the level it rests at is not a sound
+        return [(max(x[i:i + w]) - min(x[i:i + w])) // 2 for i in range(0, len(x) - w + 1, w)]
+
+    def peak(x, w):                      # of 10 ms: one step to another level is not a sound either
+        m = moves(x, w)
+        return max(map(min, m, m[1:]), default=0)
+    bad, most, before = [], 0, 0
+    for word in ("five", "him", "thin", "fish", "cat", "half", "ship"):
+        (part, rate), (all_, _) = sound(word, False), sound(word, True)
+        at = all_.tobytes().find(part[:200].tobytes())
+        if at < 0 or at % 2:
+            bad.append(f"{word} is another sound")
+            continue
+        at //= 2
+        n = next((i for i, (a, b) in enumerate(zip(part, all_[at:])) if a != b), min(len(part), len(all_) - at))
+        w = rate // 200
+        first, last = peak(all_[:at], w), peak(all_[at + n:], w)
+        cut = max(first, last)
+        most = max(most, cut)
+        if cut > 60:
+            bad.append(f"{word} loses {first} at the start, {last} at the end; {len(all_)} samples, of them {at} cut before {n}, "
+                       f"which start {list(all_[at:at + 6])}")
+        faint = next((i * w for i, x in enumerate(moves(all_, w)) if x > 24), 0)
+        firm = next((i for i, x in enumerate(all_) if abs(x) > 300), 0)
+        before = max(before, (firm - faint) * 1000 // rate)
+    check("soft sounds at the edges of a word are kept", not bad,
+          "; ".join(bad) or f"the loudest sample cut is {most}, the longest soft start {before} ms")
 
 
 def main():
@@ -395,6 +443,7 @@ def main():
         language_tests(m, voices)
     if subprocess.run([sys.argv[1], "--options"], capture_output=True, stdin=subprocess.DEVNULL).returncode == 0:
         settings_tests(m, sys.argv[1])
+        edge_tests(sys.argv[1])
     check("quits", "210 OK QUIT" in m.ask("QUIT") and m.p.wait(10) == 0)
     print(f"{len(failed)} failed" if failed else "all passed")
     sys.exit(1 if failed else 0)
