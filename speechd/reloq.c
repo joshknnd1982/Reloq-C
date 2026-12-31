@@ -345,7 +345,7 @@ enum {
 };
 
 /* In the order of the enumeration. The names, meanings, ranges and defaults
- * are those of the NVDA add-on; RateBoost is on, as it always was here. */
+ * are those of the NVDA add-on. */
 static Option options[] = {
     WORDS("SampleRate", "the number of samples a second; 11025 is the classic "
           "sound, and more is clearer", rateWords, 1),
@@ -359,7 +359,7 @@ static Option options[] = {
     NUMBER("RateWPM", "a fixed rate in words per minute; 0 follows the screen "
            "reader", 0, 6000, 0),
     SWITCH("RateBoost", "whether the screen reader's fastest rate is 250 "
-           "instead of 150", 1),
+           "instead of 150", 0),
     NUMBER("PitchHertz", "a fixed pitch in hertz; 0 follows the screen reader",
            0, 24000, 0),
     NUMBER("CapitalPitchChange", "how much higher a capital letter is, when "
@@ -927,9 +927,9 @@ static int relative_value(int requested, int baseline, int maximum)
     return baseline + requested * (maximum - baseline) / 100;
 }
 
-/* -100..0 covers ECI speed 0..50 and 0..100 covers 50..250, the same upper
- * limit as the NVDA add-on's rate boost, or 50..150, the add-on's limit
- * without it. 0 is the engine's normal speed. */
+/* -100..0 covers ECI speed 0..50 and 0..100 covers 50..150, the NVDA add-on's
+ * upper limit, or 50..250, its limit with the rate boost. 0 is the engine's
+ * normal speed. */
 static int native_speed(int requested)
 {
     if (requested < 0)

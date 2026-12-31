@@ -384,7 +384,7 @@ def check_settings(binary, config, direct, dictionaries):
             check("CapitalPitchChange", 35, {0x1008: 100}, text="A", command="CHAR", mode=1)
             check("CapitalPitchChange", 0, {}, text="A", command="CHAR", mode=1)
             module.set(cap_let_recogn="none", rate="100")
-            check("RateBoost", "no", {0x1007: 150})
+            check("RateBoost", "yes", {0x1007: 250})
             module.set(rate="0")
 
             print("speechd: reading settings", flush=True)
@@ -720,7 +720,7 @@ def main():
         slow, _, _, _ = module.speak(text)
         assert len(fast) < len(audio) < len(slow), (len(fast), len(audio), len(slow))
         if direct:
-            assert fast == direct.speak(0x10000, text, speed=250)
+            assert fast == direct.speak(0x10000, text, speed=150)
         module.set(rate="0", pitch="60")
         pitched, _, _, _ = module.speak(text)
         assert pitched != audio
