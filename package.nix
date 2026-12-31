@@ -24,6 +24,8 @@ stdenv.mkDerivation {
   enableParallelBuilding = true;
   makeFlags = [ "-C" "eci" ];
   buildFlags = [ "libreloq_eci.so" "sd_reloq" ];
+  # the engine is link-time optimised, and plain ar cannot index such objects
+  preBuild = "export AR=${stdenv.cc.cc}/bin/gcc-ar; makeFlagsArray+=(AR=$AR)";
 
   postPatch = ''
     patchShebangs speechd linux addon eci
