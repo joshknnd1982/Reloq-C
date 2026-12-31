@@ -5,12 +5,13 @@
 # What it installs:
 #   bin/sd_reloq            the Speech Dispatcher module (speechd/)
 #   bin/reloq-voice-setup   adds the voices to your own Speech Dispatcher
+#   bin/reloq-settings      the engine's own settings
 #   bin/reloq-linda-setup   adds the synthesizer add-on to Linda, for yourself
 #   share/linda/addons/reloqC   that add-on
+#   share/reloq-c/dictionaries  the community's dictionaries, for the module
 #   lib/libreloq_eci.so, include/reloq_eci.h   the library
 # The dictionaries are the ones in this repository: nothing is downloaded.
-# A NixOS module can use passthru.speechdModules and the files under libexec
-# and etc instead.
+# nixos-module.nix adds the voices for everybody on a computer.
 { lib, stdenv, pkg-config, python3, coreutils, speechd, glib }:
 
 stdenv.mkDerivation {
@@ -59,7 +60,7 @@ stdenv.mkDerivation {
     install -Dm644 LICENSE NOTICE -t $out/share/doc/reloq-c
     install -Dm644 vendor/openevv61/LICENSE $out/share/doc/reloq-c/OpenEVV-LICENSE
     install -Dm644 vendor/openevv61/NOTICE $out/share/doc/reloq-c/OpenEVV-NOTICE
-    for f in voice-setup linda-setup; do
+    for f in voice-setup linda-setup settings; do
       substitute nix/$f.sh $out/bin/reloq-$f \
         --subst-var-by shell ${stdenv.shell} --subst-var out \
         --subst-var-by coreutils ${coreutils} --subst-var-by module reloq \

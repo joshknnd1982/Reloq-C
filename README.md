@@ -152,6 +152,16 @@ ReLoq C speaks on [Sona Linux](https://www.sonalinux.com) and NixOS (64-bit PCs)
 
 `reloq-voice-setup --remove` takes the voice out again.
 
+Fenrir, the screen reader of the text consoles, runs as root and has a Speech Dispatcher of its own. `reloq-voice-setup --console` adds the voice there too; it asks for your password. On NixOS, [nixos-module.nix](nixos-module.nix) adds the voice for everybody on the computer.
+
+Rate, pitch, volume, voice and language are set in the screen reader. The engine's own settings have a command, and a change is heard in the next words spoken:
+
+```sh
+reloq-settings                 # lists them, and what they are now
+reloq-settings HeadSize 60   # changes one
+reloq-settings --help          # says the rest
+```
+
 For Linda there is also the synthesizer add-on, which needs no Speech Dispatcher: `reloq-linda-setup` adds it, and `reloq-linda-setup --remove` takes it out.
 
 To build it yourself instead, in this folder: `nix-build -E 'with import <nixpkgs> { }; callPackage ./package.nix { }'`
