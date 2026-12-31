@@ -67,7 +67,7 @@ does not run commands, speak aliases, follow links or load external data.
 - On Android, open Voice settings.
 - In the SAPI5 voice settings, use the checkbox after Process ECI tags.
 - On iOS and macOS, use Output and reading, then Reading.
-- In Speech Dispatcher, set `IgnoreSSML 1` in the active `reloq.conf` and restart the service.
+- In Speech Dispatcher, set `IgnoreSSML 1` in the active `reloq.conf`.
 
 The filter looks for complete, recognized tags in one text segment before
 pronunciation lookup. It keeps comparisons like `a < b`, unknown tags,
