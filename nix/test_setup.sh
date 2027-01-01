@@ -63,7 +63,7 @@ chmod +x "$work/place/sd_$module"
 PATH=$work/place:$work/all:$PATH "$setup" > /dev/null 2>&1
 [ "$("$bin" --try)" = "the installed one: --try" ]; check $? "the voice follows its updates"
 rm -r "$work/place"
-"$bin" --voices 2> /dev/null < /dev/null | grep -q .; check $? "and still speaks without that folder"
+"$bin" --options 2> /dev/null < /dev/null | grep -q .; check $? "and still speaks without that folder"
 
 # the menu entry, which has no terminal to read
 menu() { new; (PATH=$1:$pkg/bin:$PATH; export PATH; sh -c "$(sed -n 's/^Exec=//p' "$pkg/share/applications/$command-voice-setup.desktop")") > /dev/null 2>&1; code=$?; }
