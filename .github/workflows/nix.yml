@@ -35,6 +35,11 @@ jobs:
             in (pkgs.callPackage ./package.nix { }).overrideAttrs { doCheck = false; }'
       - name: Measure how quickly it answers
         run: python3 nix/test_latency.py ./quick/bin/sd_reloq
+      - name: Try the setup command
+        if: success() || failure()
+        run: |
+          sh nix/test_setup.sh ./quick reloq reloq
+          sudo env "PATH=$PATH" sh nix/test_setup.sh --root ./quick reloq reloq
       - name: Hear it through a real Speech Dispatcher
         if: success() || failure()
         run: |
